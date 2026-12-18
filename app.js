@@ -84,9 +84,10 @@ function chiudiVentaglio() {
 function preparaVentaglio() {
   document.getElementById("palla").innerHTML = PALLA;
   document.getElementById("palla").onclick = () => ventaglio().hidden ? apriVentaglio() : chiudiVentaglio();
+  // la palla sta nell'angolo in basso a destra: le sezioni si aprono a quarto di cerchio, da sinistra fino in alto
   ventaglio().innerHTML = SEZIONI.map(([id, i, nome], k) => {
-    const angolo = (168 - k * 39) * Math.PI / 180;   // da sinistra a destra, sopra la palla
-    return `<button type="button" data-sezione="${id}" style="--dx:${Math.round(Math.cos(angolo) * 142)}px;--dy:${Math.round(-Math.sin(angolo) * 142)}px"><i>${icona(i)}</i>${nome}</button>`;
+    const angolo = (180 - k * 22.5) * Math.PI / 180, raggio = 232;
+    return `<button type="button" data-sezione="${id}" style="--dx:${Math.round(Math.cos(angolo) * raggio)}px;--dy:${Math.round(-Math.sin(angolo) * raggio)}px"><i>${icona(i)}</i>${nome}</button>`;
   }).join("");
   ventaglio().onclick = (e) => {
     const b = e.target.closest("[data-sezione]");
@@ -98,10 +99,10 @@ function preparaVentaglio() {
 
 /* ---------- Tocchi ---------- */
 const AZIONI = {
-  aggiungi, kindle: guidaKindle, copia: salvaCopia, svuota, indietro,
+  aggiungi, kindle: guidaKindle, copia: salvaCopia, svuota, indietro, dex: () => vai("pokedex"),
   leggi: (id) => vai("leggi/" + id), apri: (id) => vai("libro/" + id),
   finito: (id) => finisci(libroDi(id)),
-  inizia: async (id) => { const l = libroDi(id); cambiaStato(l, "lettura"); l.ultimo = Date.now(); await salvaLibro(l); stato.filtro = "lettura"; salvaStato(); mostra(); annuncia(`${POKEMON[compagnoDi(l)]} legge con te!`); },
+  inizia: async (id) => { const l = libroDi(id); cambiaStato(l, "lettura"); l.ultimo = Date.now(); await salvaLibro(l); stato.filtro = "lettura"; salvaStato(); mostra(); annuncia(`${nomeCompagno(l)} legge con te!`); },
   capitoli: async (id) => { const l = libroDi(id); if (await pannelloCapitoli(l)) mostraCapitoli(l); },
   minori: (id) => { mostraMinori = !mostraMinori; mostraCapitoli(libroDi(id)); },
   menuLibro: (id) => menuLibro(libroDi(id))

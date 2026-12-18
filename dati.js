@@ -34,7 +34,7 @@ const COLORI = [
 const CHIAVE = "segnalibro:stato";
 const STATO_VUOTO = () => ({
   tema: "auto", vibra: true, sveglio: true, ultimaCopia: "", benvenuto: false, filtro: "lettura",
-  abbinamenti: {},
+  abbinamenti: {}, giorni: [],
   lettore: { corpo: 112, carattere: "libro", interlinea: 1.6, margini: 8, tema: "auto", scorri: false }
 });
 let stato = STATO_VUOTO();
@@ -51,14 +51,38 @@ function controllaStato(s) {
   if (s.abbinamenti && typeof s.abbinamenti === "object") {
     Object.entries(s.abbinamenti).slice(0, 2000).forEach(([k, v]) => { if (typeof v === "string") n.abbinamenti[k.slice(0, 400)] = v; });
   }
+  if (Array.isArray(s.giorni)) n.giorni = [...new Set(s.giorni.filter((g) => /^\d{4}-\d\d-\d\d$/.test(g)))].sort().slice(-400);
   const tra = (v, a, b, se) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : se;
-  n.lettore.corpo = tra(l.corpo, 80, 200, 112);
+  n.lettore.corpo = tra(l.corpo, 70, 240, 112);
   n.lettore.interlinea = tra(l.interlinea, 1.2, 2.2, 1.6);
   n.lettore.margini = tra(l.margini, 3, 16, 8);
   if (["libro", "semplice", "originale"].includes(l.carattere)) n.lettore.carattere = l.carattere;
   if (["auto", "chiaro", "carta", "notte", "spettro"].includes(l.tema)) n.lettore.tema = l.tema;
   n.lettore.scorri = l.scorri === true;
   return n;
+}
+
+/* ---------- I giorni in cui hai letto: servono per la serie ---------- */
+function segnaGiorno() {
+  const oggi = giorno();
+  if (stato.giorni.includes(oggi)) return;
+  stato.giorni = [...stato.giorni, oggi].slice(-400);
+  salvaStato();
+}
+// Quanti giorni di fila, fino a oggi (o a ieri, se oggi non hai ancora letto)
+function serieGiorni() {
+  const fatti = new Set(stato.giorni), d = new Date();
+  if (!fatti.has(giorno(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (fatti.has(giorno(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// "Volere troppo e ottenerlo (Italian Edition)" -> titolo pulito e lingua
+const EDIZIONI = { italian: "it", english: "en", french: "fr", spanish: "es", german: "de", portuguese: "pt" };
+function senzaEdizione(titolo) {
+  const e = String(titolo || "").match(/\s*[([]\s*(\w+) edition\s*[)\]]\s*$/i);
+  return e ? { titolo: titolo.slice(0, e.index).trim(), lingua: EDIZIONI[e[1].toLowerCase()] || "" } : { titolo: String(titolo || ""), lingua: "" };
 }
 
 /* ---------- Archivio grande ---------- */
@@ -89,6 +113,15 @@ async function caricaTutto() {
   archivio = await apriArchivio();
   LIBRI = await operazione(["libri"], "readonly", (c) => c("libri").getAll());
   APPUNTI = await operazione(["appunti"], "readonly", (c) => c("appunti").getAll());
+  // sistemazioni per i libri aggiunti con le versioni precedenti
+  const ritoccati = LIBRI.filter((l) => {
+    let cambiato = false;
+    const e = senzaEdizione(l.titolo);
+    if (e.titolo && e.titolo !== l.titolo) { l.titolo = e.titolo; cambiato = true; }
+    if (l.catturato && !l.preso) { l.preso = presoDi(l); cambiato = true; }
+    return cambiato;
+  });
+  if (ritoccati.length) await operazione(["libri"], "readwrite", (c) => ritoccati.forEach((l) => c("libri").put(l))).catch(() => {});
 }
 
 /* ---------- Libri ---------- */
@@ -97,7 +130,7 @@ function libroVuoto() {
   return {
     id: nuovoId("l"), titolo: "", autore: "", lingua: "it", genere: "altro", stato: "leggere", voto: 0,
     aggiunto: giorno(), iniziato: "", finito: "", capitoli: [], avanzamento: 0, posizione: "", compagno: 0,
-    catturato: false, copertina: 0, impronta: "", festeggiati: [], scartati: [], ultimo: Date.now()
+    catturato: false, preso: 0, copertina: 0, impronta: "", festeggiati: [], scartati: [], ultimo: Date.now()
   };
 }
 async function salvaLibro(libro) {
@@ -264,6 +297,7 @@ function controllaLibro(l) {
     })),
     avanzamento: numero(l.avanzamento, 0, 1), posizione: taglia(l.posizione, 2000),
     compagno: Object.hasOwn(POKEMON, l.compagno) ? Number(l.compagno) : 0, catturato: l.catturato === true,
+    preso: l.catturato === true && Object.hasOwn(POKEMON, l.preso) ? Number(l.preso) : 0,
     copertina: numero(l.copertina, 0, 1e15), impronta: taglia(l.impronta, 80),
     festeggiati: (Array.isArray(l.festeggiati) ? l.festeggiati : []).filter((x) => typeof x === "string" && x.length < 70),
     scartati: (Array.isArray(l.scartati) ? l.scartati : []).filter((x) => typeof x === "string" && x.length < 70),

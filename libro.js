@@ -7,14 +7,15 @@ function paginaLibro(m, id) {
   const l = libroDi(id);
   if (!l) return vai("libreria", true);
   if (libroAperto !== id) { aperti = new Set(); mostraMinori = false; libroAperto = id; }
-  const file = CON_FILE.has(id), g = genereDi(l);
+  const file = CON_FILE.has(id), g = genereDi(l), chi = compagnoDi(l), visto = conosciuto(chi);
   const date = [l.iniziato && "Iniziato il " + dataBella(l.iniziato), l.finito && "Finito il " + dataBella(l.finito)].filter(Boolean).join(" · ");
   m.innerHTML = `<div class="scheda-libro" style="--g:${g.colore}">
     <header class="cima"><button type="button" class="tondo" data-fai="indietro" aria-label="Indietro">${icona("indietro")}</button>
       <button type="button" class="tondo" data-fai="menuLibro" data-id="${id}" aria-label="Altre azioni">${icona("punti")}</button></header>
-    <div class="vetrina"><div class="carta olo grande" style="--g:${g.colore}">${copertinaHtml(l)}<span class="riflesso"></span></div>${figura(compagnoDi(l), "compagno respira")}</div>
+    <div class="vetrina"><div class="libro-vetrina olo">${copertinaHtml(l)}<span class="riflesso"></span></div>
+      <button type="button" class="compagno ${visto ? "" : "nascosto-ancora"}" data-dex="${chi}" aria-label="${visto ? POKEMON[chi] : "Compagno ancora nascosto"}">${figura(chi, visto ? "respira" : "sagoma")}${visto ? "" : "<b>?</b>"}</button></div>
     <h1>${pulito(l.titolo)}</h1><p class="autore">${pulito(l.autore || "Autore sconosciuto")}</p>
-    <div class="etichette"><span class="etichetta pieno">${g.nome}</span><span class="etichetta">${LINGUE[l.lingua]}</span>${l.catturato ? `<span class="etichetta">${PALLA}${POKEMON[compagnoDi(l)]} catturato</span>` : ""}</div>
+    <div class="etichette"><span class="etichetta pieno">${g.nome}</span><span class="etichetta">${LINGUE[l.lingua]}</span>${l.catturato ? `<span class="etichetta">${PALLA}${POKEMON[presoDi(l)]} catturato</span>` : ""}</div>
     ${barraEsp(l)}
     ${date ? `<p class="tenue centro">${date}</p>` : ""}
     <div class="stelle-voto" role="group" aria-label="Voto">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-voto="${n}" aria-label="${quanti(n, "stella", "stelle")}" aria-pressed="${n <= l.voto}">${icona("stella")}</button>`).join("")}</div>

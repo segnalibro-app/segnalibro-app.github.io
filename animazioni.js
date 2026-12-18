@@ -90,7 +90,7 @@ async function giraCarta(carta, cambia) {
     ], 300, { fill: "forwards", easing: "cubic-bezier(.5,0,.7,.6)" });
     cambia();
     c.remove();
-    const nuova = document.querySelector(".scheda-libro .carta");
+    const nuova = document.querySelector(".scheda-libro .libro-vetrina");
     if (nuova) muovi(nuova, [{ transform: "perspective(900px) rotateY(-90deg) scale(1.08)" }, { transform: "none" }], 380, { easing: MOLLA });
     await muovi(velo, [{ opacity: 1 }, { opacity: 0 }], 220);
   } finally { c.remove(); velo.remove(); ombraInCorso = false; }
@@ -204,11 +204,15 @@ function scintille(dove, quante = 14) {
 }
 
 /* ---------- La cattura: quando un libro è finito ---------- */
-async function cattura(libro) {
-  const chi = compagnoDi(libro);
+async function cattura(libro, scelta) {
+  const chi = scelta.n;
+  const g = genereDelGuardiano(chi);
+  const arriva = scelta.guardiano ? `Hai finito “${libro.titolo}”! Il guardiano dei libri di ${g.nome.toLowerCase()} appare…` : `Hai finito “${libro.titolo}”! Un Pokémon selvatico appare…`;
+  const fine = scelta.guardiano ? `${POKEMON[chi]} è tuo! Ora ti segue in ogni libro di ${g.nome.toLowerCase()}.`
+    : scelta.nuovo ? `Hai preso ${POKEMON[chi]}! È nuovo nel tuo Pokédex.` : `Hai preso ${POKEMON[chi]}! Ne avevi già uno: ora sono una squadra.`;
   const f = document.createElement("dialog");
   f.className = "cattura";
-  f.style.setProperty("--g", genereDi(libro).colore);
+  f.style.setProperty("--g", scelta.guardiano ? genereDi(libro).colore : "#12a3a6");
   f.innerHTML = `<div class="raggi"></div><div class="campo">${figura(chi, "preda")}<div class="lancio">${PALLA}</div></div><p class="grido"></p><p class="sotto">Tocca per continuare</p>`;
   document.body.append(f);
   f.showModal();
@@ -221,7 +225,7 @@ async function cattura(libro) {
   });
   const preda = f.querySelector(".preda"), lancio = f.querySelector(".lancio"), campo = f.querySelector(".campo");
   const scena = async () => {
-    scrivi(f.querySelector(".grido"), `Hai finito “${libro.titolo}”! ${POKEMON[chi]} appare…`);
+    scrivi(f.querySelector(".grido"), arriva);
     await muovi(preda, [{ transform: "translateY(50px) scale(.4)", filter: "brightness(0)" }, { transform: "none", filter: "brightness(0)", offset: .7 }, { transform: "none", filter: "none" }], 1100);
     await aspetta(500);
     await muovi(lancio, [{ transform: "translate(-45vw,42vh) scale(.6) rotate(0)", opacity: 1 }, { transform: "translate(-12vw,-20vh) scale(1) rotate(400deg)", opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], 620, { easing: "ease-in", fill: "forwards" });
@@ -242,7 +246,7 @@ async function cattura(libro) {
   vibra([20, 60, 40]);
   scintille(campo, 18);
   muovi(preda, [{ transform: "scale(.2)", opacity: 0 }, { transform: "none", opacity: 1 }], 480, { easing: MOLLA });
-  scrivi(f.querySelector(".grido"), `${POKEMON[chi]} è tuo! Lo trovi nel Pokédex.`);
+  scrivi(f.querySelector(".grido"), fine);
   await tocca;
   await muovi(f, [{ opacity: 1 }, { opacity: 0 }], 200, { fill: "forwards" });
   f.close();

@@ -1,7 +1,7 @@
 /* Fa funzionare l'app senza internet e la apre subito.
    IMPORTANTE: a ogni modifica dei file aumentare il numero di COPIA,
    altrimenti il telefono continua a usare la versione vecchia. */
-const COPIA = "segnalibro-v1";
+const COPIA = "segnalibro-v2";
 const FIGURE = "segnalibro-figure";   // le immagini dei personaggi: restano anche quando l'app si aggiorna
 const FILE = [
   "./", "index.html", "style.css", "manifest.json", "titoli.ttf", "icona-192.png", "icona-512.png", "icona-piena-512.png",

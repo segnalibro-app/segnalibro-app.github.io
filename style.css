@@ -60,10 +60,16 @@ button { border: 0; background: none; }
 .file:focus-within { outline: 3px solid var(--turchese); outline-offset: 2px; }
 
 /* ---------- Personaggi ---------- */
-.figura { display: grid; place-items: center; }
+.figura { display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
 .figura img, .figura .fantasmino { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; }
-.respira { transform-origin: 50% 92%; animation: respira 3.4s ease-in-out infinite; }
+.figura img.viva { margin: auto; }
+/* Si muovono solo Gengar e i guardiani dei generi */
+.respira:has(.viva) { transform-origin: 50% 92%; animation: respira 3.4s ease-in-out infinite; }
 @keyframes respira { 50% { transform: scale(1.035, .965) translateY(1%); } }
+.fluttua:has(.viva) { animation: fluttua 4.6s ease-in-out infinite; }
+@keyframes fluttua { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-6%) rotate(1.5deg); } }
+.sagoma img, .sagoma .fantasmino { filter: brightness(0) opacity(.5); }
+:root[data-tema="scuro"] .sagoma img, :root[data-tema="scuro"] .sagoma .fantasmino { filter: brightness(0) opacity(.75); }
 .palla { width: 100%; display: block; }
 
 /* ---------- La scena della libreria ---------- */
@@ -85,9 +91,13 @@ button { border: 0; background: none; }
 .nebbia { position: absolute; z-index: 3; left: -30%; width: 160%; height: 42%; bottom: -4%; opacity: .5; pointer-events: none; background: radial-gradient(closest-side, #c58bff, transparent) 0 40% / 46% 70% no-repeat, radial-gradient(closest-side, #ff9ed2, transparent) 55% 70% / 52% 60% no-repeat, radial-gradient(closest-side, #a97bff, transparent) 100% 40% / 44% 70% no-repeat; animation: scivola 13s ease-in-out infinite alternate; }
 .nebbia.due { opacity: .32; animation-duration: 19s; animation-direction: alternate-reverse; }
 @keyframes scivola { from { transform: translateX(-7%); } to { transform: translateX(9%); } }
-.protagonista { position: absolute; z-index: 2; right: -3%; bottom: 3%; width: 61%; max-width: 310px; }
-.protagonista.solo { right: 50%; transform: translateX(50%); width: 74%; }
-.protagonista .figura { aspect-ratio: 1; filter: drop-shadow(0 8px 0 #1d0b3855); }
+.protagonista { position: absolute; z-index: 2; right: 0; bottom: 9%; width: 56%; max-width: 290px; }
+.protagonista.solo { right: 50%; transform: translateX(50%); width: 66%; }
+.protagonista .figura { aspect-ratio: 1; filter: drop-shadow(0 10px 6px #1d0b3866); }
+.lucciole { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.lucciole i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fff7b0; box-shadow: 0 0 10px 3px #ffe95c99; opacity: 0; animation: lucciola 7s ease-in-out infinite; }
+.mattina .lucciole i, .giorno .lucciole i { background: #fff; box-shadow: 0 0 8px 2px #ffffffaa; }
+@keyframes lucciola { 0%, 100% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .9; } 50% { opacity: .35; transform: translate(18px, -26px); } 80% { opacity: .85; transform: translate(-10px, -44px); } }
 .in-mano { position: absolute; z-index: 2; left: max(18px, calc(50% - 262px)); bottom: 8%; width: 39%; max-width: 190px; transform: rotate(-6deg); }
 
 /* ---------- Il fumetto di Gengar ---------- */
@@ -96,6 +106,39 @@ button { border: 0; background: none; }
 .fumetto p, .battuta p { font-weight: 600; font-size: 1.05rem; line-height: 1.4; }
 .targhetta { position: absolute; left: 14px; top: -16px; background: var(--acceso); color: #fff; border: 3px solid var(--inchiostro); border-radius: 7px; padding: 2px 12px; transform: rotate(-2deg); font-size: 1rem; }
 .avvio .tasto { width: 100%; }
+
+/* ---------- La home: percorso, settimana, ombre ---------- */
+.percorso { margin: 4px 0 22px; padding: 14px; background: var(--foglio); border: 3px solid var(--bordo); border-radius: 14px; box-shadow: 4px 4px 0 var(--ombra); display: grid; gap: 12px; }
+.tessere { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tessere > * { display: grid; align-content: center; justify-items: center; gap: 2px; min-height: 78px; padding: 6px 4px; text-align: center; background: var(--foglio2); border-radius: 10px; color: var(--testo); }
+.tessere b { font: 400 1.9rem/1 var(--titoli); color: var(--acceso); }
+.tessere b small { font-size: .9rem; color: var(--tenue); }
+.tessere span { font-size: .76rem; font-weight: 800; line-height: 1.15; }
+.tessere .fiamma { background: linear-gradient(160deg, #ffb13d, #ff5f6d); color: #2a0614; }
+.tessere .fiamma b { color: #fff; -webkit-text-stroke: 5px var(--inchiostro); paint-order: stroke fill; }
+.tessere button:active { transform: scale(.95); }
+:root[data-tema="scuro"] .tessere b { color: var(--giallo); }
+:root[data-tema="scuro"] .tessere .fiamma b { color: #fff; }
+.settimana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font: 400 .85rem var(--titoli); color: var(--tenue); }
+.settimana span { display: grid; justify-items: center; gap: 3px; }
+.settimana i { width: 26px; height: 26px; border-radius: 50%; border: 3px dashed var(--tenue); opacity: .6; }
+.settimana .letto i { border: 3px solid var(--inchiostro); opacity: 1; background: radial-gradient(circle at 50% 50%, #fff 0 4px, var(--inchiostro) 4.5px 6px, transparent 6.5px), linear-gradient(var(--acceso) 0 46%, var(--inchiostro) 46% 56%, #fff 56%); }
+.settimana .oggi { color: var(--testo); }
+.esp.lunga { margin: 0; }
+.ombre { margin: 0 0 24px; }
+.ombre h2 { margin-bottom: 2px; }
+.fila { display: flex; gap: 10px; overflow-x: auto; margin: 10px -16px 0; padding: 4px 16px 10px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.fila button { flex: none; width: 100px; display: grid; justify-items: center; gap: 4px; padding: 8px 4px 9px; background: color-mix(in srgb, var(--g), var(--foglio) 72%); border: 3px solid var(--bordo); border-radius: 12px; font-weight: 800; font-size: .76rem; line-height: 1.15; scroll-snap-align: start; }
+.fila .figura { width: 74px; height: 74px; }
+.fila button:active { transform: scale(.94); }
+.titolo-libreria { margin: 0 0 10px; }
+.come { margin: 26px 0 22px; }
+.come ol { list-style: none; display: grid; gap: 10px; margin-top: 10px; }
+.come li { display: flex; gap: 12px; align-items: center; padding: 12px; background: var(--foglio); border: 3px solid var(--bordo); border-radius: 12px; }
+.come li > .icona, .come li > .palla { flex: none; width: 42px; height: 42px; padding: 8px; border-radius: 50%; background: var(--giallo); color: var(--inchiostro); stroke-width: 2.6; }
+.come li > .palla { padding: 0; background: none; }
+.come b { display: block; font: 400 1.05rem var(--titoli); }
+.come span { font-size: .92rem; line-height: 1.35; }
 
 .filtri { display: flex; gap: 6px; margin-bottom: 16px; }
 .filtri button { flex: 1; min-height: 48px; padding: 4px 6px; font-size: .95rem; line-height: 1.1; background: var(--foglio); border: 3px solid var(--bordo); border-radius: 9px; transform: skewX(-6deg); transition: transform .15s, background .15s; }
@@ -137,7 +180,13 @@ button.carta:active { transform: perspective(700px) scale(.96); }
 .scheda-libro::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 380px; background: repeating-conic-gradient(from 8deg at 50% 62%, color-mix(in srgb, var(--g), transparent 35%) 0 10deg, color-mix(in srgb, var(--g), transparent 62%) 10deg 20deg); -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
 .cima { display: flex; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top, 0px)) 0 4px; }
 .vetrina { position: relative; width: 52%; max-width: 230px; margin: 0 auto 20px; }
-.vetrina .compagno { position: absolute; width: 68%; aspect-ratio: 1; right: -46%; bottom: -8%; filter: drop-shadow(0 5px 0 #1d0b3844); }
+/* La copertina da sola, senza cornice colorata */
+.libro-vetrina { --x: 0; --y: 0; position: relative; display: block; border-radius: 10px; box-shadow: 0 0 0 3px var(--inchiostro), 6px 8px 0 3px var(--ombra); transform: perspective(700px) rotateY(calc(var(--x) * 9deg)) rotateX(calc(var(--y) * -7deg)); transition: transform .18s ease-out; }
+.libro-vetrina .copertina { border: 0; border-radius: 10px; }
+.libro-vetrina .riflesso { opacity: .22; }
+.vetrina .compagno { position: absolute; width: 70%; aspect-ratio: 1; right: -50%; bottom: 0; filter: drop-shadow(0 6px 4px #1d0b3855); }
+.vetrina .compagno .figura { width: 100%; height: 100%; }
+.vetrina .compagno > b { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font: 400 2.2rem var(--titoli); color: var(--giallo); -webkit-text-stroke: 6px var(--inchiostro); paint-order: stroke fill; animation: indica 1.6s ease-in-out infinite; }
 .scheda-libro > h1, .autore { text-align: center; }
 .autore { color: var(--tenue); font-weight: 600; margin: 5px 0 10px; }
 .etichette { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
@@ -206,7 +255,14 @@ button.carta:active { transform: perspective(700px) scale(.96); }
 .dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 14px; }
 .dex button { position: relative; padding: 7px 5px 9px; background: linear-gradient(var(--foglio2) 58%, var(--foglio) 58%); border: 3px solid var(--bordo); border-radius: 11px; box-shadow: 3px 3px 0 var(--ombra); }
 .dex button:active { transform: scale(.95); }
-.dex small { display: block; text-align: left; font-weight: 800; font-size: .68rem; opacity: .7; }
+.dex small { display: block; text-align: left; font-weight: 800; font-size: .68rem; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 18px; }
+.sezione-dex { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 26px 0 2px; }
+.sezione-dex small { font: 400 1rem var(--titoli); color: var(--acceso); }
+:root[data-tema="scuro"] .sezione-dex small { color: var(--giallo); }
+.dex-totale { margin: 4px 2px 0; font-size: .85rem; }
+.dex-totale i { height: 15px; }
+#selvatici { margin-top: 0; }
+.sezione-dex + .tenue + .filtri { margin: 12px 0 4px; }
 .dex .figura { aspect-ratio: 1; padding: 2px 8px; }
 .dex b { font: 400 .95rem var(--titoli); }
 .dex em { position: absolute; right: 6px; top: 5px; font: 400 .9rem var(--titoli); color: var(--acceso); }
@@ -325,11 +381,12 @@ dialog::backdrop { background: #12052bb8; animation: appare .2s; }
 .scintilla { position: absolute; left: 50%; top: 50%; width: 13px; height: 13px; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
 
 /* ---------- La palla e il ventaglio ---------- */
-#palla { position: fixed; z-index: 41; left: 50%; bottom: calc(16px + var(--sicuro)); width: 74px; height: 74px; margin-left: -37px; border-radius: 50%; filter: drop-shadow(0 5px 0 #1d0b3866); transition: transform .12s; }
+/* La palla sta nell'angolo in basso a destra (il centro resta libero) */
+#palla { position: fixed; z-index: 41; right: 16px; bottom: calc(16px + var(--sicuro)); width: 74px; height: 74px; border-radius: 50%; filter: drop-shadow(0 5px 0 #1d0b3866); transition: transform .12s; }
 #palla:active { transform: scale(.9); }
 .ventaglio-aperto #palla .luce { fill: var(--acceso); }
-#ventaglio { position: fixed; inset: 0; z-index: 40; background: radial-gradient(circle at 50% calc(100% - 53px), #7b4fe0f2 0, #2a0f57f2 200px, #12052bc4 330px); animation: appare .16s; }
-#ventaglio button { position: absolute; left: calc(50% + var(--dx)); top: calc(100% - 53px - var(--sicuro) + var(--dy)); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; width: 84px; color: #fff; font: 400 .95rem var(--titoli); text-shadow: 0 2px 0 var(--inchiostro); }
+#ventaglio { position: fixed; inset: 0; z-index: 40; background: radial-gradient(circle at calc(100% - 53px) calc(100% - 53px), #7b4fe0f2 0, #2a0f57f2 240px, #12052bc4 380px); animation: appare .16s; }
+#ventaglio button { position: absolute; left: calc(100% - 53px + var(--dx)); top: calc(100% - 53px - var(--sicuro) + var(--dy)); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; width: 84px; color: #fff; font: 400 .95rem var(--titoli); text-shadow: 0 2px 0 var(--inchiostro); }
 #ventaglio i { width: 60px; height: 60px; display: grid; place-items: center; font-size: 1.35rem; background: var(--foglio); color: var(--testo); border: 4px solid var(--inchiostro); border-radius: 50%; }
 #ventaglio [aria-current="page"] i { background: var(--giallo); color: var(--inchiostro); }
 #ventaglio [data-sezione="aggiungi"] i { background: var(--acceso); color: #fff; width: 70px; height: 70px; }
@@ -364,6 +421,16 @@ foliate-view { display: block; width: 100%; height: 100%; --overlayer-highlight-
 .temi button { min-height: 62px; border: 3px solid var(--tenue); border-radius: 10px; font-family: "Noto Serif", Georgia, serif; font-size: 1.25rem; line-height: 1.2; }
 .temi small { display: block; font: 700 .7rem system-ui, sans-serif; }
 .temi [aria-pressed="true"] { border-color: var(--acceso); box-shadow: 0 0 0 2px var(--acceso); }
-.grandezza { display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; gap: 12px; text-align: center; font-weight: 800; }
+.grandezza { display: grid; grid-template-columns: 1fr 96px 1fr; align-items: center; gap: 12px; text-align: center; font-weight: 800; }
+.grandezza .tasto { min-height: 60px; font-size: 1.5rem; }
+.grandezza small { font-size: .9rem; }
+.grandezza output { display: grid; justify-items: center; line-height: 1.1; font-size: .85rem; }
+.grandezza output b, .misura b { font-family: "Noto Serif", Georgia, serif; font-weight: 400; }
+/* Mentre regoli l'aspetto, il libro resta visibile sopra */
+.pannello.leggero { max-height: 62dvh; box-shadow: 0 -8px 30px #0006; }
+.pannello.leggero::backdrop { background: transparent; }
+.misura { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: grid; justify-items: center; min-width: 120px; padding: 12px 20px; background: var(--inchiostro); color: #fff; border: 3px solid var(--giallo); border-radius: 16px; font-weight: 800; pointer-events: none; }
+#lettore { touch-action: pan-x pan-y; }
+#lettore .basso .resta { grid-column: 1 / -1; color: var(--tenue); font-size: .8rem; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

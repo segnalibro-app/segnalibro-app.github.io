@@ -27,7 +27,7 @@ async function prendi(url) {
 async function cercaApple(q) {
   const d = JSON.parse(await (await prendi("https://itunes.apple.com/search?country=IT&media=ebook&limit=12&term=" + encodeURIComponent(q))).text());
   return d.results.map((x) => ({
-    titolo: String(x.trackName || ""), autore: String(x.artistName || ""), genere: indovinaGenere((x.genres || []).filter((g) => g !== "Libri" && g !== "Books")),
+    titolo: senzaEdizione(String(x.trackName || "")).titolo, autore: String(x.artistName || ""), genere: indovinaGenere((x.genres || []).filter((g) => g !== "Libri" && g !== "Books")),
     piccola: x.artworkUrl100 ? x.artworkUrl100.replace("100x100bb", "200x200bb") : "", grande: x.artworkUrl100 ? x.artworkUrl100.replace("100x100bb", "900x900bb") : ""
   }));
 }
@@ -100,8 +100,8 @@ async function schedaLibro(libro, { nuovo = false, copertina = undefined } = {})
       <label>Autore<input name="autore" maxlength="300" value="${pulito(libro.autore)}" autocomplete="off"></label>
       <div class="due"><label>Lingua<select name="lingua">${Object.entries(LINGUE).map(([k, v]) => `<option value="${k}" ${k === libro.lingua ? "selected" : ""}>${v}</option>`).join("")}</select></label>
       <label>Stato<select name="stato">${Object.entries({ lettura: "Lo sto leggendo", leggere: "Da leggere", finito: "Finito" }).map(([k, v]) => `<option value="${k}" ${k === libro.stato ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
-      <fieldset><legend>Genere</legend><div class="generi">${Object.entries(GENERI).map(([k, g]) => `<button type="button" data-genere="${k}" style="--g:${g.colore}">${figura(g.pokemon)}<span>${g.nome}</span></button>`).join("")}</div></fieldset>
-      <details class="altri-compagni"><summary>Scegli un altro compagno</summary><div class="generi">${Object.keys(POKEMON).map((n) => `<button type="button" data-compagno="${n}">${figura(n)}<span>${POKEMON[n]}</span></button>`).join("")}</div></details>
+      <fieldset><legend>Genere</legend><div class="generi">${Object.entries(GENERI).map(([k, g]) => `<button type="button" data-genere="${k}" style="--g:${g.colore}">${figura(g.pokemon, conosciuto(g.pokemon) ? "" : "sagoma")}<span>${g.nome}</span></button>`).join("")}</div></fieldset>
+      <details class="altri-compagni"><summary>Scegli un compagno tra quelli che hai preso</summary><div class="generi">${[...catturati().keys()].sort((a, b) => a - b).map((n) => `<button type="button" data-compagno="${n}">${figura(n, "", { pigra: true })}<span>${POKEMON[n]}</span></button>`).join("")}</div></details>
       <button class="tasto grande" type="submit">${nuovo ? "Aggiungi alla libreria" : "Salva"}</button>
     </form>`);
   const m = p.dentro.querySelector("form");

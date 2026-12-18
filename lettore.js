@@ -7,16 +7,16 @@ const TEMI = {
   spettro: { nome: "Spettro", fondo: "#1b0e30", testo: "#e6dcf7", link: "#ff8ac2", scuro: true }
 };
 const CARATTERI = {
-  libro: { nome: "Da libro", css: '"Noto Serif", Georgia, serif' },
+  libro: { nome: "Classico", css: '"Noto Serif", Georgia, serif' },
   semplice: { nome: "Semplice", css: 'Roboto, "Segoe UI", system-ui, sans-serif' },
-  originale: { nome: "Del libro", css: "" }
+  originale: { nome: "Originale", css: "" }
 };
 let lettura = null;   // la lettura in corso: { l, vista, ebook, cap, ... }
 
 const temaLettore = () => TEMI[stato.lettore.tema === "auto" ? (document.documentElement.dataset.tema === "scuro" ? "spettro" : "carta") : stato.lettore.tema];
 function stiliLibro() {
   const t = temaLettore(), s = stato.lettore, c = CARATTERI[s.carattere].css;
-  return `html { color-scheme: ${t.scuro ? "dark" : "light"}; background: ${t.fondo} !important; color: ${t.testo} !important; font-size: ${s.corpo}% !important; -webkit-text-size-adjust: none; text-size-adjust: none; }
+  return `html { color-scheme: ${t.scuro ? "dark" : "light"}; background: ${t.fondo} !important; color: ${t.testo} !important; font-size: ${s.corpo}% !important; -webkit-text-size-adjust: none; text-size-adjust: none; touch-action: pan-x pan-y; }
     body { background: transparent !important; color: inherit !important; -webkit-touch-callout: none; }
     body * { color: inherit !important; background-color: transparent !important; border-color: currentColor !important; }
     a:any-link, a:any-link * { color: ${t.link} !important; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -45,6 +45,62 @@ function vestiLettore() {
   if (r.setStyles) r.setStyles(stiliLibro());
 }
 
+/* Molti ebook scrivono la grandezza del testo in misure fisse (12pt, 16px): così la grandezza scelta
+   non avrebbe effetto. Qui diventano misure relative, e il testo cresce o cala insieme alla scelta. */
+const PAROLE_GRANDEZZA = { "xx-small": .5625, "x-small": .625, small: .8125, medium: 1, large: 1.125, "x-large": 1.5, "xx-large": 2, "xxx-large": 3 };
+const UNITA = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4 };
+function inRelativo(valore) {
+  const v = String(valore || "").trim().toLowerCase(), m = /^(-?[\d.]+)(px|pt|pc|in|cm|mm)$/.exec(v);
+  if (m) return +(parseFloat(m[1]) * UNITA[m[2]] / 16).toFixed(4) + "rem";
+  return Object.hasOwn(PAROLE_GRANDEZZA, v) ? PAROLE_GRANDEZZA[v] + "rem" : null;
+}
+function ritocca(stile) {
+  const n = stile && stile.fontSize && inRelativo(stile.fontSize);
+  if (n) stile.setProperty("font-size", n, stile.getPropertyPriority("font-size"));
+}
+function rendiScalabile(doc) {
+  const giro = (regole, profondita = 0) => {
+    if (!regole || profondita > 6) return;
+    for (const r of regole) {
+      ritocca(r.style);
+      if (r.cssRules) giro(r.cssRules, profondita + 1);
+      if (r.styleSheet) try { giro(r.styleSheet.cssRules, profondita + 1); } catch (e) { /* foglio irraggiungibile */ }
+    }
+  };
+  for (const foglio of doc.styleSheets) { try { giro(foglio.cssRules); } catch (e) { /* foglio irraggiungibile */ } }
+  doc.querySelectorAll("[style*=font]").forEach((e) => ritocca(e.style));
+}
+
+/* Due dita che si allargano o si stringono sul testo cambiano la grandezza */
+function preparaPizzico(s, doc) {
+  let inizio = 0, base = 0, scelta = 0;
+  const distanza = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const misura = () => document.querySelector("#lettore .misura");
+  doc.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 2 || lettura !== s) return;
+    inizio = distanza(e.touches);
+    base = scelta = stato.lettore.corpo;
+  }, { passive: true });
+  doc.addEventListener("touchmove", (e) => {
+    if (!inizio || e.touches.length !== 2) return;
+    e.preventDefault();
+    scelta = Math.round(Math.min(240, Math.max(70, base * distanza(e.touches) / inizio)) / 5) * 5;
+    const m = misura();
+    if (m) { m.hidden = false; m.innerHTML = `<b style="font-size:${Math.min(2.6, scelta / 70)}rem">Aa</b>${scelta}%`; }
+  }, { passive: false });
+  doc.addEventListener("touchend", (e) => {
+    if (!inizio || e.touches.length > 1) return;
+    inizio = 0;
+    setTimeout(() => { const m = misura(); if (m) m.hidden = true; }, 350);
+    if (lettura !== s || scelta === stato.lettore.corpo) return;
+    stato.lettore.corpo = scelta;
+    salvaStato();
+    s.salto = true;
+    vibra();
+    vestiLettore();
+  });
+}
+
 async function apriLettore(id, appunto) {
   const l = libroDi(id);
   if (!l || !CON_FILE.has(id)) return vai(l ? "libro/" + id : "libreria", true);
@@ -54,7 +110,8 @@ async function apriLettore(id, appunto) {
     <div class="piede"><span class="dove"></span><span class="quanto"></span></div>
     <header class="alto"><button type="button" class="tondo" data-l="esci" aria-label="Chiudi il libro">${icona("indietro")}</button><b>${pulito(l.titolo)}</b>
       <button type="button" class="tondo" data-l="cerca" aria-label="Cerca nel libro">${icona("lente")}</button><button type="button" class="tondo" data-l="indice" aria-label="Indice">${icona("elenco")}</button><button type="button" class="tondo" data-l="aspetto" aria-label="Aspetto del testo">${icona("testo")}</button></header>
-    <footer class="basso"><span class="dove"></span><input type="range" min="0" max="1000" value="0" aria-label="Punto del libro"><button type="button" class="tondo" data-l="torna" aria-label="Torna dov'ero" hidden>${icona("torna")}</button></footer>
+    <div class="misura" hidden></div>
+    <footer class="basso"><span class="dove"></span><small class="resta"></small><input type="range" min="0" max="1000" value="0" aria-label="Punto del libro"><button type="button" class="tondo" data-l="torna" aria-label="Torna dov'ero" hidden>${icona("torna")}</button></footer>
     <div class="pennarelli" hidden>${COLORI.map((c, i) => `<button type="button" data-penna="${i}" style="--c:${c.colore}" aria-label="Evidenzia in ${c.nome.toLowerCase()}"></button>`).join("")}
       <button type="button" data-l="nota" aria-label="Evidenzia e scrivi una nota">${icona("piuma")}</button><button type="button" data-l="copia" aria-label="Copia">${icona("incolla")}</button></div>
     <div class="attesa">${PALLA}<p>Apro il libro…</p></div>`;
@@ -108,6 +165,8 @@ function chiudiLettore() {
 function ascoltaVista(s) {
   const { vista, l, Overlayer } = s;
   vista.addEventListener("load", ({ detail: { doc, index } }) => {
+    try { rendiScalabile(doc); } catch (e) { console.warn(e); }
+    preparaPizzico(s, doc);
     let orologio;
     doc.addEventListener("selectionchange", () => {
       clearTimeout(orologio);
@@ -128,12 +187,13 @@ function ascoltaVista(s) {
   });
   vista.addEventListener("relocate", ({ detail }) => {
     if (lettura !== s) return;
-    s.posto = { cfi: detail.cfi, parte: detail.fraction ?? 0 };
+    s.posto = { cfi: detail.cfi, parte: detail.fraction ?? 0, minuti: detail.time ? detail.time.section : null };
     const c = vista.renderer.getContents()[0];
     const cap = c && detail.range ? trovaCapitolo(l.capitoli, s.ebook, c.index, detail.range) : null;
     scriviPiede(s, cap);
     const prima = s.cap;
     s.cap = cap;
+    if (!s.salto) segnaGiorno();
     if (!s.salto && prima && cap && prima !== cap) capitoloFinito(s, prima, cap);
     s.salto = false;
     if (vista.renderer.atEnd && !s.finito && l.stato !== "finito") {
@@ -188,6 +248,8 @@ function scriviPiede(s, cap) {
   const L = document.getElementById("lettore"), p = Math.round(s.posto.parte * 100);
   L.querySelectorAll(".dove").forEach((e) => (e.textContent = cap ? cap.titolo : ""));
   L.querySelector(".quanto").textContent = p + "%";
+  const min = s.posto.minuti;
+  L.querySelector(".resta").textContent = min == null ? "" : min < 1 ? "Ultima pagina di questa parte" : `Circa ${Math.ceil(min)} min per finire questa parte`;
   const r = L.querySelector(".basso input");
   if (document.activeElement !== r) r.value = Math.round(s.posto.parte * 1000);
 }
@@ -324,18 +386,19 @@ function pannelloAspetto() {
   const s = stato.lettore;
   const p = pannello("Aspetto", `<div class="modulo">
     <div class="temi">${[["auto", { nome: "Auto", fondo: "linear-gradient(120deg,#f6ecd6 50%,#1b0e30 50%)", testo: "#e5277f" }], ...Object.entries(TEMI)].map(([k, t]) => `<button type="button" data-tema="${k}" aria-pressed="${s.tema === k}" style="background:${t.fondo};color:${t.testo}">Aa<small>${t.nome}</small></button>`).join("")}</div>
-    <div class="grandezza"><button type="button" class="tasto chiaro" data-corpo="-8" aria-label="Più piccolo">A−</button><output>${s.corpo}%</output><button type="button" class="tasto chiaro" data-corpo="8" aria-label="Più grande">A+</button></div>
+    <div class="grandezza"><button type="button" class="tasto chiaro" data-corpo="-10" aria-label="Testo più piccolo"><small>A</small>−</button><output><b style="font-size:${s.corpo / 100}rem">Aa</b>${s.corpo}%</output><button type="button" class="tasto chiaro" data-corpo="10" aria-label="Testo più grande">A+</button></div>
+    <p class="tenue centro">Puoi anche allargare o stringere due dita sul testo.</p>
     <fieldset class="segmenti"><legend>Carattere</legend>${Object.entries(CARATTERI).map(([k, c]) => `<label><input type="radio" name="carattere" value="${k}" ${s.carattere === k ? "checked" : ""}><span style='font-family:${c.css || "inherit"}'>${c.nome}</span></label>`).join("")}</fieldset>
     <label>Spazio tra le righe<input type="range" name="interlinea" min="1.2" max="2.2" step="0.1" value="${s.interlinea}"></label>
     <label>Margini<input type="range" name="margini" min="3" max="16" step="1" value="${s.margini}"></label>
     <label class="spunta"><input type="checkbox" name="scorri" ${s.scorri ? "checked" : ""}><span>Scorri in verticale invece di sfogliare</span></label>
-    <label class="spunta"><input type="checkbox" name="sveglio" ${stato.sveglio ? "checked" : ""}><span>Tieni acceso lo schermo mentre leggo</span></label></div>`, "basso");
+    <label class="spunta"><input type="checkbox" name="sveglio" ${stato.sveglio ? "checked" : ""}><span>Tieni acceso lo schermo mentre leggo</span></label></div>`, "basso leggero");
   const applica = () => { salvaStato(); if (lettura) lettura.salto = true; vestiLettore(); };
   p.dentro.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.tema) { s.tema = b.dataset.tema; p.dentro.querySelectorAll("[data-tema]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
-    else if (b.dataset.corpo) { s.corpo = Math.min(200, Math.max(80, s.corpo + Number(b.dataset.corpo))); p.dentro.querySelector("output").textContent = s.corpo + "%"; }
+    else if (b.dataset.corpo) { s.corpo = Math.min(240, Math.max(70, Math.round((s.corpo + Number(b.dataset.corpo)) / 5) * 5)); p.dentro.querySelector("output").innerHTML = `<b style="font-size:${s.corpo / 100}rem">Aa</b>${s.corpo}%`; }
     vibra();
     applica();
   });

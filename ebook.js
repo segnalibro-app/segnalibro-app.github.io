@@ -110,10 +110,10 @@ async function esaminaEbook(file) {
   const nome = nudo(parola(m.title));
   if (nome) capitoli.forEach((c) => { if (nudo(c.titolo) === nome) c.minore = true; });
   const soggetti = [].concat(m.subject || []).map(parola);
+  const e = senzaEdizione(parola(m.title) || file.name.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "));
   return {
     ebook, capitoli, copertina, impronta: await improntaFile(file),
-    titolo: parola(m.title) || file.name.replace(/\.[a-z0-9]+$/i, "").replace(/_/g, " "),
-    autore: parola(m.author), lingua: linguaDi(m.language), genere: indovinaGenere(soggetti)
+    titolo: e.titolo, autore: parola(m.author), lingua: m.language ? linguaDi(m.language) : e.lingua || linguaDi(m.language), genere: indovinaGenere(soggetti)
   };
 }
 function chiudiEbook(ebook) { try { ebook?.destroy?.(); } catch (e) { /* già chiuso */ } }

@@ -115,9 +115,9 @@ async function importaKindle(file) {
       a.testo(`Sistemo “${k.titolo.slice(0, 40)}”…`);
       let l = libroDi(scelte[i]);
       if (!l) {
-        const edizione = k.titolo.match(/\s*\((\w+) edition\)\s*$/i);
-        l = Object.assign(libroVuoto(), { titolo: (edizione ? k.titolo.slice(0, edizione.index) : k.titolo).slice(0, 400), autore: k.autore.slice(0, 300) });
-        if (edizione) l.lingua = { italian: "it", english: "en", french: "fr", spanish: "es", german: "de", portuguese: "pt" }[edizione[1].toLowerCase()] || l.lingua;
+        const edizione = senzaEdizione(k.titolo);
+        l = Object.assign(libroVuoto(), { titolo: edizione.titolo.slice(0, 400), autore: k.autore.slice(0, 300) });
+        if (edizione.lingua) l.lingua = edizione.lingua;
         cambiaStato(l, "lettura");
         await salvaLibro(l);
         if (cercaCopertine) await vestiLibro(l);

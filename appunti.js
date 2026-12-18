@@ -9,7 +9,7 @@ function ricordoDelGiorno() {
 function paginaAppunti(m) {
   const pieni = APPUNTI.filter((a) => a.testo.trim());
   if (!pieni.length) {
-    m.innerHTML = `<h1 class="insegna">Appunti</h1><div class="vuoto">${figura(92, "respira")}<p>Qui si raccolgono le tue frasi e le tue note. Ancora nessuna: nemmeno un'ombra.</p>
+    m.innerHTML = `<h1 class="insegna">Appunti</h1><div class="vuoto">${figura(92)}<p>Qui si raccolgono le tue frasi e le tue note. Ancora nessuna: nemmeno un'ombra.</p>
       <button type="button" class="tasto" data-fai="kindle">${icona("kindle")}Importa dal Kindle</button></div>`;
     return;
   }
@@ -50,24 +50,53 @@ function elencoAppunti() {
 }
 
 /* ---------- Pokédex ---------- */
+let filtroDex = "tutti";
+const numeroDex = (n) => "N." + String(n).padStart(n > 999 ? 4 : 3, "0");
+function casellaDex(n, presi, sotto) {
+  const quanti = presi.get(n), visto = presi.has(n);
+  return `<button type="button" data-dex="${n}" class="${visto ? "" : "ignoto"}"><small>${sotto || numeroDex(n)}</small>${figura(n, "", { pigra: true })}<b>${visto ? POKEMON[n] : "???"}</b>${quanti > 1 ? `<em>×${quanti}</em>` : ""}</button>`;
+}
 function paginaPokedex(m) {
-  const presi = LIBRI.filter((l) => l.catturato), conto = {};
-  presi.forEach((l) => (conto[compagnoDi(l)] = (conto[compagnoDi(l)] || 0) + 1));
+  const presi = catturati(), tot = Object.keys(POKEMON).length;
   const finiti = LIBRI.filter((l) => l.stato === "finito"), anno = giorno().slice(0, 4);
   const dati = [[finiti.length, "finiti"], [finiti.filter((l) => l.finito.startsWith(anno)).length, "nel " + anno], [APPUNTI.filter((a) => a.testo.trim()).length, "appunti"], [new Set(LIBRI.map((l) => l.lingua)).size, "lingue"]];
-  const tutti = Object.keys(POKEMON).sort((a, b) => a - b);
+  const guardiani = Object.values(GENERI), nuovi = SELVATICI.filter((n) => presi.has(n)).length;
   m.innerHTML = `<h1 class="insegna">Pokédex</h1>
     <div class="conteggi">${dati.map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("")}</div>
-    <p class="tenue centro">${Object.keys(conto).length} su ${tutti.length} catturati. Finisci un libro per prendere il suo compagno.</p>
-    <div class="dex">${tutti.map((n) => `<button type="button" data-dex="${n}" class="${conto[n] ? "" : "ignoto"}"><small>N.${String(n).padStart(3, "0")}</small>${figura(n)}<b>${conto[n] ? POKEMON[n] : "???"}</b>${conto[n] > 1 ? `<em>×${conto[n]}</em>` : ""}</button>`).join("")}</div>`;
+    <div class="esp dex-totale"><em>DEX</em><i><u style="transform:scaleX(${(presi.size / tot).toFixed(3)})"></u></i><b>${presi.size}/${tot}</b></div>
+    <h2 class="sezione-dex">Guardiani dei generi <small>${guardiani.filter((g) => presi.has(g.pokemon)).length + 1}/${guardiani.length + 1}</small></h2>
+    <p class="tenue">Arrivano la prima volta che finisci un libro del loro genere. Gengar c'è da subito.</p>
+    <div class="dex">${casellaDex(GENGAR, presi, "Mascotte")}${guardiani.map((g) => casellaDex(g.pokemon, presi, g.nome)).join("")}</div>
+    <h2 class="sezione-dex">Pokémon selvatici <small>${nuovi}/${SELVATICI.length}</small></h2>
+    <p class="tenue">Dal secondo libro dello stesso genere, ogni libro finito ne porta uno a sorpresa.</p>
+    <div class="filtri" role="group" aria-label="Quali Pokémon">${[["tutti", "Tutti"], ["presi", "Presi"], ["mancano", "Da trovare"]].map(([k, t]) => `<button type="button" data-filtro-dex="${k}" aria-pressed="${filtroDex === k}">${t}</button>`).join("")}</div>
+    <div class="dex" id="selvatici"></div>`;
+  mostraSelvatici(presi);
+  m.querySelector("[data-filtro-dex]").parentElement.onclick = (e) => {
+    const b = e.target.closest("[data-filtro-dex]");
+    if (!b) return;
+    filtroDex = b.dataset.filtroDex;
+    vibra();
+    m.querySelectorAll("[data-filtro-dex]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    mostraSelvatici(catturati());
+  };
+}
+function mostraSelvatici(presi) {
+  const dove = document.getElementById("selvatici");
+  const lista = SELVATICI.filter((n) => filtroDex === "tutti" || (filtroDex === "presi") === presi.has(n));
+  dove.innerHTML = lista.map((n) => casellaDex(n, presi)).join("") || `<p class="vuoto-testo">${filtroDex === "presi" ? "Ancora nessuno: il primo arriva dal secondo libro di un genere." : "Li hai presi tutti!"}</p>`;
 }
 function schedaDex(n) {
-  const suoi = LIBRI.filter((l) => l.catturato && compagnoDi(l) === Number(n));
-  const generi = Object.values(GENERI).filter((g) => g.pokemon === Number(n)).map((g) => g.nome);
-  if (!suoi.length) {
-    return dialogo({ testo: generi.length ? `È ancora un'ombra… Ama i libri di questo genere: ${generi.join(", ")}.` : "È ancora un'ombra… Puoi sceglierlo tu come compagno di un libro.", scelte: [["Lo troverò", true]] });
+  n = Number(n);
+  const suoi = LIBRI.filter((l) => l.catturato && presoDi(l) === n), g = genereDelGuardiano(n);
+  if (n === GENGAR) {
+    const p = pannello("Gengar", `<div class="ritratto">${figura(n, "fluttua")}</div><p class="centro">La tua mascotte: ti accompagna da sempre, in ogni libro.</p>`);
+    return p.esito;
   }
-  const p = pannello(POKEMON[n], `<div class="ritratto">${figura(n, "respira")}</div><h3>Catturato leggendo</h3><div class="mazzo">${suoi.map((l) => cartaHtml(l)).join("")}</div>`);
+  if (!suoi.length) {
+    return dialogo({ testo: g ? `È ancora un'ombra… Ama i libri di ${g.nome.toLowerCase()}. Finiscine uno e lo incontrerai.` : "È ancora un'ombra… Appare a sorpresa quando finisci un libro di un genere che hai già incontrato.", scelte: [["Lo troverò", true]] });
+  }
+  const p = pannello(POKEMON[n], `<div class="ritratto">${figura(n, "respira")}</div>${g ? `<p class="centro tenue">Guardiano dei libri di ${g.nome.toLowerCase()}</p>` : ""}<h3>Catturato leggendo</h3><div class="mazzo">${suoi.map((l) => cartaHtml(l)).join("")}</div>`);
   riempiCopertine(p.dentro);
   p.dentro.addEventListener("click", (e) => { const b = e.target.closest("[data-libro]"); if (b) { e.stopPropagation(); p.chiudi(); vai("libro/" + b.dataset.libro); } });
 }
